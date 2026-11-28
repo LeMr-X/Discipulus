@@ -20,10 +20,11 @@ export function iniciais(nome: string) {
 
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0]
 
-/** "1 disciplina", "2 disciplinas" */
-const plural = new Intl.PluralRules('pt-BR')
-export const pluralizar = (n: number, um: string, varios: string) =>
-  `${n} ${plural.select(n) === 'one' ? um : varios}`
+/**
+ * "1 disciplina", "0 disciplinas", "2 disciplinas".
+ * Não usa Intl.PluralRules: em pt-BR ele trata o zero como singular ("0 aluno").
+ */
+export const pluralizar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
 export const somenteDigitos = (v: string) => v.replace(/\D/g, '')
 
