@@ -9,7 +9,8 @@
     "instalar": "node scripts/instalar.mjs",
     "banco": "npm --prefix backend run banco",
     "dev": "node scripts/dev.mjs",
-    "test": "npm --prefix backend test",
-    "coverage": "npm --prefix backend run coverage"
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "coverage": "npm --prefix backend run coverage",
+    "e2e": "npm --prefix frontend run e2e"
   }
 }
