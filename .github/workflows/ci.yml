@@ -98,7 +98,8 @@ jobs:
 
   e2e:
     name: Testes de sistema (Playwright)
-    runs-on: ubuntu-latest
+    # Fixado: o navegador do Playwright ainda não instala no ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04
 
     services:
       mysql:
