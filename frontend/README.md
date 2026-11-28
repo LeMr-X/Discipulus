@@ -23,6 +23,23 @@ Abra http://localhost:5173. Senha de todas as contas de teste: `Senha@123` (os b
 | `src/pages/` | Login e painel do aluno. |
 | `src/pages/funcionario/` | Alunos (lista, cadastro, detalhe), Cursos e disciplinas, Lançamento de notas. |
 | `src/lib/` | Formatação (notas, datas, plural) em pt-BR. |
+| `tests/` | Testes unitários e de componentes (Vitest + Testing Library). |
+| `e2e/` | Testes de sistema no navegador (Playwright). |
+
+## Testes
+
+```bash
+npm test              # unitários e de componentes (não precisa da API)
+npm run coverage      # o mesmo, com cobertura em coverage/
+npm run lint          # análise estática (ESLint)
+```
+
+Testes de sistema: abrem o site no navegador e usam a API e o MySQL de verdade. Antes de começar, o Playwright **apaga e recria** o banco `sistema_alunos` e sobe a API e o site sozinho. A conexão com o MySQL vem do `backend/.env`.
+
+```bash
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
 
 ## Bibliotecas
 

@@ -43,7 +43,7 @@ O **Discipulus** junta esses dados num banco relacional com regras de integridad
 | Banco de dados | MySQL 8 (tabelas, triggers, procedure, views) | [`database/`](database/) |
 | Back-end (API) | Node.js 20 + Express 5 + TypeScript, validação com zod, JWT, BCrypt | [`backend/`](backend/) |
 | Front-end (site) | React 19 + TypeScript + Vite + Tailwind | [`frontend/`](frontend/) |
-| Testes | Vitest + Supertest (unitários, de API e de integração com MySQL) | [`backend/tests/`](backend/tests/) |
+| Testes | Vitest + Supertest (back-end: unitários, de API e de integração com MySQL), Vitest + Testing Library (front-end) e Playwright (testes de sistema no navegador) | [`backend/tests/`](backend/tests/), [`frontend/tests/`](frontend/tests/), [`frontend/e2e/`](frontend/e2e/) |
 | Qualidade | GitHub Actions (CI), cobertura V8, ESLint, SonarCloud | [`.github/workflows/`](.github/workflows/) |
 
 ## Requisitos funcionais
@@ -68,8 +68,8 @@ Requisitos não funcionais prioritários (ISO/IEC 25010):
 | **RNF01** | Segurança | Senha guardada só como hash BCrypt; bloqueio de 15 min após 3 senhas erradas; token JWT expira em 2 h; mensagens não revelam se o login existe. | Testes de `authService`, `token` e integração com a procedure |
 | **RNF02** | Integridade de dados (confiabilidade) | CPF, e-mail e RA únicos; cadastro de aluno é **transacional** (aluno + matrícula + login, ou nada); excluir aluno remove em cascata. | Testes de integração com MySQL |
 | **RNF03** | Manutenibilidade / testabilidade | Cobertura **≥ 75%**; quality gate do SonarCloud aprovado; serviços recebem o repositório por parâmetro (testáveis sem banco). | CI + SonarCloud |
-| **RNF04** | Controle de acesso | Cada cargo só acessa o que pode (tabela de permissões); aluno só vê o próprio painel. | Testes de permissões e de rotas (403) |
-| **RNF05** | Usabilidade | Mensagens de erro claras em português (ex.: "A nota vai de 0 a 10."). | Testes de validação + roteiro de validação |
+| **RNF04** | Controle de acesso | Cada cargo só acessa o que pode (tabela de permissões); aluno só vê o próprio painel. | Testes de permissões e de rotas (403) + testes de sistema ST06, ST07 e ST13 |
+| **RNF05** | Usabilidade | Mensagens de erro claras em português (ex.: "A nota vai de 0 a 10."). | Testes de validação, testes da tela de login + roteiro de validação |
 
 ## Regras de negócio
 
@@ -102,12 +102,12 @@ Requisitos não funcionais prioritários (ISO/IEC 25010):
 | Banco MySQL com tabelas, triggers, procedure de login e views | ✅ Funciona |
 | API com login, alunos, cursos, disciplinas e notas (RF01 a RF07) | ✅ Funciona |
 | Front-end: login, portal do aluno e área do funcionário | ✅ Funciona |
-| Testes unitários, de API e de integração (154 testes) | ✅ Funciona |
+| Testes do back-end: unitários, de API e de integração (154 testes) | ✅ Funciona |
+| Testes do front-end: unitários e de componentes (48 testes) | ✅ Funciona |
+| Testes de sistema (ponta a ponta) com Playwright: 13 cenários no navegador | ✅ Funciona ([cenários](docs/PLANO_DE_TESTES.md#cenários-dos-testes-de-sistema-playwright)) |
 | Cobertura ≥ 75% com MySQL (medida localmente: ~99% das linhas) | ✅ Funciona |
-| CI no GitHub Actions (testes + MySQL + cobertura + lint + build) | ✅ Configurado ([ci.yml](.github/workflows/ci.yml)) |
+| CI no GitHub Actions (testes do back-end e do front-end, testes de sistema, MySQL, cobertura, lint e build) | ✅ Configurado ([ci.yml](.github/workflows/ci.yml)) |
 | SonarCloud (análise estática e quality gate) | 🔄 Configuração pronta, falta ligar o projeto e o segredo `SONAR_TOKEN` |
-| Testes de sistema (ponta a ponta) com Playwright | 🕒 Planejado |
-| Testes automatizados do front-end | 🕒 Planejado |
 | Relatório em PDF (RF08) | 🕒 Planejado |
 
 Cronograma detalhado: [docs/PLANO_DE_TESTES.md](docs/PLANO_DE_TESTES.md#6-cronograma).
@@ -168,14 +168,15 @@ Senha de todas: `Senha@123`.
 | `npm run instalar` | Instala as dependências e cria o `backend/.env` |
 | `npm run banco` | **Apaga e recria** o banco `sistema_alunos` com os dados de exemplo |
 | `npm run dev` | Sobe a API (3333) e o site (5173) |
-| `npm test` | Testes unitários e de API (sem MySQL) |
-| `npm run coverage` | Testes + relatório de cobertura em `backend/coverage/` |
+| `npm test` | Testes do back-end (unitários e de API) e do front-end, sem MySQL |
+| `npm run coverage` | Testes do back-end + relatório de cobertura em `backend/coverage/` |
+| `npm run e2e` | Testes de sistema no navegador. **Apaga e recria** o banco `sistema_alunos` |
 
 ## Testes
 
 ```bash
-npm test              # unitários e de API: não precisa de MySQL
-npm run coverage      # idem, com cobertura (backend/coverage/index.html)
+npm test              # back-end (unitários e de API) + front-end: não precisa de MySQL
+npm run coverage      # back-end com cobertura (backend/coverage/index.html)
 ```
 
 **Com o MySQL** (inclui os testes de integração; é assim que o CI roda, e a meta de 75% é exigida), dentro de `backend/`:
@@ -192,7 +193,14 @@ npm run banco
 DB_TESTE=1 npm run coverage
 ```
 
-Lint do front-end: `cd frontend && npm run lint`.
+Front-end: `cd frontend && npm run lint` (análise estática) e `npm run coverage` (testes com cobertura em `frontend/coverage/`).
+
+**Testes de sistema** (Playwright): abrem o site no navegador, com a API e o MySQL de verdade, e fazem o que um usuário faria (login, bloqueio, cadastro, CPF repetido, lançamento de notas, permissões). Precisam do MySQL configurado no `backend/.env` e **apagam e recriam** o banco antes de começar:
+
+```bash
+npx --prefix frontend playwright install chromium   # só na primeira vez: baixa o navegador
+npm run e2e                                         # sobe API + site sozinho e roda os 13 cenários
+```
 
 Plano completo, níveis de teste e cronograma: **[docs/PLANO_DE_TESTES.md](docs/PLANO_DE_TESTES.md)**.
 
@@ -229,7 +237,7 @@ O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) sobe um MySQL 8 pr
 | Integrante | Usuário no GitHub | Responsabilidades |
 |---|---|---|
 | **Wesley Costa** | [@LeMr-X](https://github.com/LeMr-X) | Banco de dados (modelagem, scripts SQL, triggers, procedure de login), módulo de autenticação (`auth`), testes de login/integração com banco e convenção de commits |
-| **Eduardo Araujo Pires** | [@Eduardo-Arjp](https://github.com/Eduardo-Arjp) | Back-end (regras de negócio, validações, rotas de alunos, cursos e notas), testes unitários das regras de negócio/escala de notas e documentação de requisitos |
+| **Eduardo Araujo Pires** | [@Eduardo-Arjp](https://github.com/Eduardo-Arjp) | Back-end (regras de negócio, validações, rotas de alunos, cursos e notas), testes unitários das regras de negócio/escala de notas, testes do front-end, testes de sistema (Playwright) e documentação de requisitos |
 | **Rafael Fernandes Guedes Mota** | [@guedesmota23-create](https://github.com/guedesmota23-create) | Front-end (React: login, painel do aluno e área do funcionário), testes de API e de integração do fluxo de funcionários, CI (GitHub Actions), SonarCloud e plano de testes |
 
 ## Rastreabilidade: requisito → implementação → teste
@@ -241,6 +249,7 @@ O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) sobe um MySQL 8 pr
 | **Eduardo Araujo Pires** ([@Eduardo-Arjp](https://github.com/Eduardo-Arjp)) | RN01: escala de notas (0,00 a 10,00, até 2 casas, A1/A2/A3) e validação de dados | [`validacao.ts`](backend/src/validacao.ts), [`01_schema.sql`](database/01_schema.sql) (`ck_nota_valor`) | [`escalaNotas.test.ts`](backend/tests/escalaNotas.test.ts), [`validacao.test.ts`](backend/tests/validacao.test.ts) |
 | **Eduardo Araujo Pires** ([@Eduardo-Arjp](https://github.com/Eduardo-Arjp)) | RN02 / RN03 / RN05 / RN06: aprovação (média ≥ 7), curso ativo, semestres e geração de RA | [`regras.ts`](backend/src/regras.ts), [`02_regras.sql`](database/02_regras.sql) (`vw_boletim`), [`painelService.ts`](backend/src/alunos/painelService.ts) | [`regras.test.ts`](backend/tests/regras.test.ts), [`painelService.test.ts`](backend/tests/painelService.test.ts), [`mysql.situacao.integration.test.ts`](backend/tests/mysql.situacao.integration.test.ts) |
 | **Rafael Fernandes Guedes Mota** ([@guedesmota23-create](https://github.com/guedesmota23-create)) | RF01 / RF02 / RF07: fluxo executável de cadastro, consulta, matrícula e histórico de alunos | [`rotas/alunos.ts`](backend/src/rotas/alunos.ts), [`alunosRepository.ts`](backend/src/alunos/alunosRepository.ts), [`Alunos.tsx`](frontend/src/pages/funcionario/Alunos.tsx), [`AlunoForm.tsx`](frontend/src/pages/funcionario/AlunoForm.tsx) | [`funcionario.test.ts`](backend/tests/funcionario.test.ts), [`mysql.funcionario.integration.test.ts`](backend/tests/mysql.funcionario.integration.test.ts) |
+| **Eduardo Araujo Pires** ([@Eduardo-Arjp](https://github.com/Eduardo-Arjp)) | Testes de sistema (CA01 a CA06) e testes do front-end: login, cadastro, CPF repetido, notas, situação e permissões no navegador | [`Login.tsx`](frontend/src/pages/Login.tsx), [`format.ts`](frontend/src/lib/format.ts), [`Boletim.tsx`](frontend/src/components/Boletim.tsx), [`cliente.ts`](frontend/src/api/cliente.ts) | [`frontend/e2e/`](frontend/e2e/) (13 cenários), [`format.test.ts`](frontend/tests/format.test.ts), [`Login.test.tsx`](frontend/tests/Login.test.tsx), [`Boletim.test.tsx`](frontend/tests/Boletim.test.tsx), [`cliente.test.ts`](frontend/tests/cliente.test.ts), [`permissoes.test.ts`](frontend/tests/permissoes.test.ts) |
 | **Rafael Fernandes Guedes Mota** ([@guedesmota23-create](https://github.com/guedesmota23-create)) | RF04 / RF05 / RF06: lançamento de notas, cursos/disciplinas e painel do aluno (API + UI) | [`rotas/notas.ts`](backend/src/rotas/notas.ts), [`rotas/cursos.ts`](backend/src/rotas/cursos.ts), [`PainelAluno.tsx`](frontend/src/pages/PainelAluno.tsx), [`Notas.tsx`](frontend/src/pages/funcionario/Notas.tsx) | [`app.test.ts`](backend/tests/app.test.ts), [`funcionario.test.ts`](backend/tests/funcionario.test.ts) |
 
 ## Contribuição e commits
@@ -250,12 +259,15 @@ Mensagens no padrão **Conventional Commits** (`feat:`, `fix:`, `test:`, `docs:`
 ## Estrutura
 
 ```
-.github/workflows/   CI (testes, cobertura, lint, SonarCloud)
+.github/workflows/   CI (testes, testes de sistema, cobertura, lint, SonarCloud)
 database/            scripts SQL e diagrama ER
 backend/             API (veja backend/README.md)
   src/               código
   tests/             testes automatizados
 frontend/            site em React (veja frontend/README.md)
+  src/               código
+  tests/             testes unitários e de componentes (Vitest)
+  e2e/               testes de sistema no navegador (Playwright)
 scripts/             comandos instalar e dev
 docs/                plano de testes
 ```
