@@ -107,7 +107,7 @@ Requisitos não funcionais prioritários (ISO/IEC 25010):
 | Testes de sistema (ponta a ponta) com Playwright: 13 cenários no navegador | ✅ Funciona ([cenários](docs/PLANO_DE_TESTES.md#cenários-dos-testes-de-sistema-playwright)) |
 | Cobertura ≥ 75% com MySQL (medida localmente: ~99% das linhas) | ✅ Funciona |
 | CI no GitHub Actions (testes do back-end e do front-end, testes de sistema, MySQL, cobertura, lint e build) | ✅ Configurado ([ci.yml](.github/workflows/ci.yml)) |
-| SonarCloud (análise estática e quality gate) | 🔄 Configuração pronta, falta ligar o projeto e o segredo `SONAR_TOKEN` |
+| SonarCloud (análise estática e quality gate) | ✅ Configurado |
 | Relatório em PDF (RF08) | 🕒 Planejado |
 
 Cronograma detalhado: [docs/PLANO_DE_TESTES.md](docs/PLANO_DE_TESTES.md#6-cronograma).
