@@ -3,6 +3,9 @@
 #  - frontend: lint (análise estática), testes unitários (Vitest) e build
 #  - e2e: testes de sistema no navegador (Playwright) com API + MySQL reais
 #  - SonarCloud: análise estática + quality gate, usando a cobertura do backend
+#
+# Segurança do próprio CI (apontado pelo SonarCloud): ações fixadas pelo commit
+# exato (SHA), npm ci sem rodar scripts de instalação e sem npx.
 name: CI
 
 on:
@@ -43,19 +46,19 @@ jobs:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Verificar tipos (TypeScript)
-        run: npx tsc --noEmit
+        run: ./node_modules/.bin/tsc --noEmit
 
       - name: Criar banco com os dados de exemplo
         run: npm run banco
@@ -64,7 +67,7 @@ jobs:
         run: npm run coverage
 
       - name: Guardar relatório de cobertura
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cobertura-backend
           path: backend/coverage/
@@ -76,16 +79,16 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint (ESLint)
         run: npm run lint
@@ -124,9 +127,9 @@ jobs:
       JWT_SECRET: segredo-somente-para-o-ci
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
@@ -136,12 +139,12 @@ jobs:
 
       - name: Instalar dependências
         run: |
-          npm ci --prefix backend
-          npm ci --prefix frontend
+          npm ci --ignore-scripts --prefix backend
+          npm ci --ignore-scripts --prefix frontend
 
       - name: Instalar o navegador (Chromium)
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       # Recria o banco, sobe API + site e usa o sistema pelo navegador
       - name: Testes de sistema
@@ -150,7 +153,7 @@ jobs:
 
       - name: Guardar relatório (se falhar)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: relatorio-playwright
           path: frontend/playwright-report/
@@ -167,23 +170,23 @@ jobs:
         if: ${{ env.SONAR_TOKEN == '' }}
         run: echo "::warning::SONAR_TOKEN não configurado. Cadastre o segredo em Settings > Secrets and variables > Actions."
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ env.SONAR_TOKEN != '' }}
         with:
           fetch-depth: 0 # o Sonar precisa do histórico para saber o que é código novo
 
       - name: Baixar relatório de cobertura
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: cobertura-backend
           path: backend/coverage/
 
       - name: Análise SonarCloud
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5.3.2
 
       - name: Quality gate
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-quality-gate-action@v1
+        uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
         timeout-minutes: 5
