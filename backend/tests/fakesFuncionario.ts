@@ -42,7 +42,7 @@ export function criarBancoFake() {
     async criar({ senhaHash, idCurso, senhaInicial: _s, ...dados }) {
       hashes.push(senhaHash)
       const idAluno = Math.max(...alunos.map((a) => a.idAluno)) + 1
-      const ra = proximoRa(2026, alunos.map((a) => a.ra).sort().at(-1) ?? null)
+      const ra = proximoRa(2026, alunos.map((a) => a.ra).sort((a, b) => a.localeCompare(b)).at(-1) ?? null)
       alunos.push({
         ...dados, idAluno, ra, dataCadastro: '2026-11-03T10:00:00',
         matriculas: idCurso ? [{ idMatricula: 99, idCurso, curso: cursos.find((c) => c.idCurso === idCurso)!.nome, status: 'ATIVA', dataMatricula: '2026-11-03' }] : [],
