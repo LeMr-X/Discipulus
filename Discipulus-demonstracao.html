@@ -395,8 +395,8 @@ function formatData(iso) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).formatToParts(new Date(iso + 'T12:00:00')).map((x) => [x.type, x.value]))
   return `${p.day} ${p.month.replace('.', '')} ${p.year}`
 }
-const plural = new Intl.PluralRules('pt-BR')
-const pluralizar = (n, um, varios) => `${n} ${plural.select(n) === 'one' ? um : varios}`
+// Sem Intl.PluralRules: em pt-BR ele trata o zero como singular ("0 aluno")
+const pluralizar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 const primeiroNome = (nome) => nome.trim().split(/\s+/)[0]
 function iniciais(nome) {
   const p = nome.trim().split(/\s+/)
@@ -405,6 +405,14 @@ function iniciais(nome) {
 const formatCpf = (v) => v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
 const formatTel = (v) => v.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+// E-mail no formato nome@dominio.algo, sem espaços. Feito sem expressão
+// regular complexa para não ter risco de ficar lento (apontado pelo SonarCloud).
+function emailValido(e) {
+  if (/\s/.test(e)) return false
+  const arroba = e.indexOf('@')
+  if (arroba < 1 || arroba !== e.lastIndexOf('@')) return false
+  return e.slice(arroba + 2, -1).includes('.')
+}
 
 const SITUACAO = { APROVADO: ['Aprovado', 'success'], REPROVADO: ['Reprovado', 'danger'], 'EM ANDAMENTO': ['Em andamento', 'warning'] }
 const MATRICULA = { ATIVA: ['Ativa', 'success'], TRANCADA: ['Trancada', 'warning'], CONCLUIDA: ['Concluída', 'brand'], CANCELADA: ['Cancelada', 'danger'] }
@@ -849,7 +857,7 @@ function telaNovoAluno() {
     if (v('nome').split(/\s+/).length < 2) return erro('Informe o nome completo.')
     if (cpf.length !== 11) return erro('O CPF precisa ter 11 dígitos.')
     if (db.alunos.some((a) => a.cpf === cpf)) return erro('Já existe um aluno com esse CPF.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erro('E-mail inválido.')
+    if (!emailValido(email)) return erro('E-mail inválido.')
     if (db.alunos.some((a) => a.email === email)) return erro('Já existe um aluno com esse e-mail.')
     if (tel && tel.length < 10) return erro('Telefone inválido.')
     if (v('senhaIni').length < 8) return erro('A senha inicial precisa ter pelo menos 8 caracteres.')
