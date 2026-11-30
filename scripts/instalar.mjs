@@ -1,17 +1,19 @@
 // npm run instalar
 // Instala as dependências do back-end e do front-end e cria o backend/.env.
 
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { comandoNpm } from './npm.mjs'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 for (const pasta of ['backend', 'frontend']) {
   console.log(`\n> Instalando dependências de ${pasta}/ ...`)
-  execSync('npm install', { cwd: join(raiz, pasta), stdio: 'inherit' })
+  const { programa, argumentos } = comandoNpm('install')
+  execFileSync(programa, argumentos, { cwd: join(raiz, pasta), stdio: 'inherit' })
 }
 
 const env = join(raiz, 'backend', '.env')

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { comandoNpm, TASKKILL } from './npm.mjs'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -22,7 +23,8 @@ const cores = { api: '\x1b[35m', site: '\x1b[36m' }
 const processos = []
 
 function rodar(nome, pasta) {
-  const p = spawn('npm run dev', { cwd: join(raiz, pasta), shell: true })
+  const { programa, argumentos } = comandoNpm('run', 'dev')
+  const p = spawn(programa, argumentos, { cwd: join(raiz, pasta) })
   const prefixo = `${cores[nome]}[${nome}]\x1b[0m `
   const repassar = (saida) => (dados) => {
     for (const linha of dados.toString().split(/\r?\n/)) if (linha.trim()) saida.write(prefixo + linha + '\n')
@@ -42,7 +44,7 @@ function encerrar() {
   encerrando = true
   for (const p of processos) {
     // No Windows, o npm abre processos filhos: taskkill /T encerra a árvore toda
-    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'])
+    if (process.platform === 'win32') spawn(TASKKILL, ['/pid', String(p.pid), '/T', '/F'])
     else p.kill('SIGTERM')
   }
   setTimeout(() => process.exit(0), 500)
