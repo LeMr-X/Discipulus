@@ -14,6 +14,22 @@ import mysql from 'mysql2/promise'
 const PASTA_DATABASE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'database')
 const SCRIPTS = ['01_schema.sql', '02_regras.sql', '03_dados.sql']
 
+const ehEspaco = (c: string | undefined) => c === ' ' || c === '\t'
+
+/**
+ * Tira o comentário do fim da linha ("...);   -- texto").
+ * Feito sem expressão regular para não ter risco de ficar lento com
+ * linhas muito longas (apontado pelo SonarCloud).
+ */
+export function tirarComentarioDoFim(linha: string): string {
+  let i = linha.indexOf('--')
+  while (i !== -1) {
+    if (i > 0 && ehEspaco(linha[i - 1]) && ehEspaco(linha[i + 2])) return linha.slice(0, i).trimEnd()
+    i = linha.indexOf('--', i + 2)
+  }
+  return linha
+}
+
 /**
  * Divide um script SQL em comandos, respeitando "DELIMITER $$"
  * (usado nas triggers e procedures). Ignora comentários de linha.
@@ -32,14 +48,15 @@ export function dividirComandos(sql: string): string[] {
     }
     if (atual === '' && (limpa === '' || limpa.startsWith('--'))) continue
 
-    atual += linha + '\n'
     // Comentário no fim da linha ("...);   -- texto") não conta para achar o fim do comando
-    const semComentario = limpa.replace(/\s+--\s.*$/, '').trimEnd()
+    const semComentario = tirarComentarioDoFim(linha).trimEnd()
     if (semComentario.endsWith(delimitador)) {
-      atual = atual.replace(/\s+--\s[^\n]*\n$/, '\n')
+      atual += semComentario + '\n'
       const comando = atual.trimEnd().slice(0, -delimitador.length).trim()
       if (comando) comandos.push(comando)
       atual = ''
+    } else {
+      atual += linha + '\n'
     }
   }
   if (atual.trim()) comandos.push(atual.trim())

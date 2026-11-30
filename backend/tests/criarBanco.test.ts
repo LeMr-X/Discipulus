@@ -1,6 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { dividirComandos } from '../scripts/criarBanco.js'
+import { dividirComandos, tirarComentarioDoFim } from '../scripts/criarBanco.js'
+
+describe('tirarComentarioDoFim', () => {
+  it('tira o comentário depois do código', () => {
+    expect(tirarComentarioDoFim("INSERT INTO a VALUES (1);   -- inativo")).toBe('INSERT INTO a VALUES (1);')
+    expect(tirarComentarioDoFim('SELECT 1;\t-- com tab')).toBe('SELECT 1;')
+  })
+
+  it('não mexe em "--" que não é comentário', () => {
+    expect(tirarComentarioDoFim("SET x = '2026--01';")).toBe("SET x = '2026--01';")
+    expect(tirarComentarioDoFim('SELECT 5 --3;')).toBe('SELECT 5 --3;')
+    expect(tirarComentarioDoFim('-- linha toda comentada')).toBe('-- linha toda comentada')
+  })
+
+  it('linha sem comentário fica igual', () => {
+    expect(tirarComentarioDoFim('SELECT 1;')).toBe('SELECT 1;')
+  })
+})
 
 describe('dividirComandos (npm run banco)', () => {
   it('separa comandos por ponto e vírgula e ignora comentários', () => {
